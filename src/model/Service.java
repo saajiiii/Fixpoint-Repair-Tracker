@@ -25,4 +25,3 @@ public class Service {private String serviceId;
         return String.format("[%s] %s - LKR %.2f (%d days)", serviceId, name, charge, estimatedDays);
     }
 }
-}
