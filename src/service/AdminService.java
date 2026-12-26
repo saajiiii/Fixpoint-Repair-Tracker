@@ -1,6 +1,7 @@
 package service;
 
 import data.DataStore;
+import model.RepairJob;
 import model.Service;
 import java.util.Iterator;
 import java.util.Scanner;
@@ -48,9 +49,13 @@ public class AdminService {
                     removeService(scanner);
                     break;
                 case "4":
+                    viewAllJobs();
+                    break;
                 case "5":
+                    updateJobStatus(scanner);
+                    break;
                 case "6":
-                    System.out.println("Job tracking features coming in next update...");
+                    searchJobByNumber(scanner);
                     break;
                 case "0":
                     loggedIn = false;
@@ -111,5 +116,59 @@ public class AdminService {
             }
         }
         System.out.println("Service ID not found.");
+    }
+
+    private void viewAllJobs() {
+        if (DataStore.allJobs.isEmpty()) {
+            System.out.println("No repair jobs recorded yet.");
+            return;
+        }
+        System.out.println("\n--- ALL REPAIR JOBS ---");
+        for (RepairJob job : DataStore.allJobs) {
+            System.out.println(job);
+        }
+    }
+
+    private void updateJobStatus(Scanner scanner) {
+        if (DataStore.allJobs.isEmpty()) {
+            System.out.println("No repair jobs available to update.");
+            return;
+        }
+        viewAllJobs();
+        System.out.print("Enter Job Number to update: ");
+        int jobNum = Integer.parseInt(scanner.nextLine().trim());
+
+        for (RepairJob job : DataStore.allJobs) {
+            if (job.getJobNumber() == jobNum) {
+                System.out.println("Statuses: 1. Received | 2. In Progress | 3. Ready for Collection | 4. Collected");
+                System.out.print("Select new status number: ");
+                String opt = scanner.nextLine().trim();
+                switch (opt) {
+                    case "1": job.setStatus("Received"); break;
+                    case "2": job.setStatus("In Progress"); break;
+                    case "3": job.setStatus("Ready for Collection"); break;
+                    case "4": job.setStatus("Collected"); break;
+                    default:
+                        System.out.println("Invalid status choice.");
+                        return;
+                }
+                System.out.println("Status updated to: " + job.getStatus());
+                return;
+            }
+        }
+        System.out.println("Job number not found.");
+    }
+
+    private void searchJobByNumber(Scanner scanner) {
+        System.out.print("Enter Job Number to search: ");
+        int jobNum = Integer.parseInt(scanner.nextLine().trim());
+
+        for (RepairJob job : DataStore.allJobs) {
+            if (job.getJobNumber() == jobNum) {
+                System.out.println("Found: " + job);
+                return;
+            }
+        }
+        System.out.println("No job found with number #" + jobNum);
     }
 }
