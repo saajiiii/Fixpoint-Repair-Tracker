@@ -1,10 +1,14 @@
 import service.AdminService;
+import model.Customer;
+import service.AdminService;
+import service.CustomerService;
 import java.util.Scanner;
 
 public class Main {
     public static void main(String[] args) {
         Scanner scanner = new Scanner(System.in);
         AdminService adminService = new AdminService();
+        CustomerService customerService = new CustomerService();
         boolean running = true;
 
         while (running) {
@@ -22,7 +26,10 @@ public class Main {
                     }
                     break;
                 case "2":
-                    System.out.println("Customer portal coming soon...");
+                    Customer loggedInCustomer = customerService.login(scanner);
+                    if (loggedInCustomer != null) {
+                        customerService.showCustomerMenu(scanner, loggedInCustomer);
+                    }
                     break;
                 case "0":
                     running = false;
