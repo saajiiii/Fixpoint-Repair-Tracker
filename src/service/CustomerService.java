@@ -1,8 +1,12 @@
 package service;
 
 import data.DataStore;
+import model.Booking;
 import model.Customer;
+import model.RepairJob;
 import model.Service;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Scanner;
 
 public class CustomerService {
@@ -44,8 +48,10 @@ public class CustomerService {
                     listServices();
                     break;
                 case "2":
+                    bookRepair(scanner, customer);
+                    break;
                 case "3":
-                    System.out.println("Feature coming in next update...");
+                    System.out.println("Job status tracking coming in next update...");
                     break;
                 case "0":
                     loggedIn = false;
@@ -66,5 +72,88 @@ public class CustomerService {
         for (Service s : DataStore.services) {
             System.out.println(s);
         }
+    }
+
+    private void bookRepair(Scanner scanner, Customer customer) {
+        Booking booking = new Booking(customer.getUsername());
+        boolean addingDevices = true;
+
+        while (addingDevices) {
+            System.out.print("\nEnter Device Name/Model (e.g., iPhone 13): ");
+            String deviceName = scanner.nextLine().trim();
+            if (deviceName.isEmpty()) {
+                System.out.println("Device name cannot be empty.");
+                continue;
+            }
+
+            List<Service> chosenServices = new ArrayList<>();
+            boolean modifyingServices = true;
+
+            while (modifyingServices) {
+                listServices();
+                System.out.println("\nSelected services for " + deviceName + ":");
+                if (chosenServices.isEmpty()) {
+                    System.out.println("  (None yet)");
+                } else {
+                    for (Service cs : chosenServices) {
+                        System.out.println("  - " + cs);
+                    }
+                }
+
+                System.out.println("Commands: [ADD <ID>] to add | [REM <ID>] to remove | [DONE] to confirm device");
+                System.out.print("Enter command: ");
+                String input = scanner.nextLine().trim();
+
+                if (input.equalsIgnoreCase("DONE")) {
+                    if (chosenServices.isEmpty()) {
+                        System.out.println("Please select at least one repair service before confirming.");
+                    } else {
+                        modifyingServices = false;
+                    }
+                } else if (input.toUpperCase().startsWith("ADD ")) {
+                    String id = input.substring(4).trim();
+                    Service found = findServiceById(id);
+                    if (found != null) {
+                        chosenServices.add(found);
+                        System.out.println("Added: " + found.getName());
+                    } else {
+                        System.out.println("Service ID '" + id + "' not found.");
+                    }
+                } else if (input.toUpperCase().startsWith("REM ")) {
+                    String id = input.substring(4).trim();
+                    boolean removed = chosenServices.removeIf(s -> s.getServiceId().equalsIgnoreCase(id));
+                    if (removed) {
+                        System.out.println("Removed service ID: " + id.toUpperCase());
+                    } else {
+                        System.out.println("Service ID '" + id + "' was not in your selected list.");
+                    }
+                } else {
+                    System.out.println("Invalid command. Example: ADD S01, REM S01, or DONE.");
+                }
+            }
+
+            RepairJob job = new RepairJob(customer.getUsername(), deviceName, chosenServices);
+            booking.addJob(job);
+
+            System.out.print("Add another device to this booking? (yes/no): ");
+            if (!scanner.nextLine().trim().equalsIgnoreCase("yes")) {
+                addingDevices = false;
+            }
+        }
+
+        DataStore.allJobs.addAll(booking.getJobs());
+        System.out.println("\nBooking confirmed!");
+        for (RepairJob j : booking.getJobs()) {
+            System.out.println("Generated: " + j);
+        }
+    }
+
+    private Service findServiceById(String id) {
+        for (Service s : DataStore.services) {
+            if (s.getServiceId().equalsIgnoreCase(id)) {
+                return s;
+            }
+        }
+        return null;
     }
 }
