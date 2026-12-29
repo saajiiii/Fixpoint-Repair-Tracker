@@ -51,7 +51,7 @@ public class CustomerService {
                     bookRepair(scanner, customer);
                     break;
                 case "3":
-                    System.out.println("Job status tracking coming in next update...");
+                    checkJobStatus(scanner, customer);
                     break;
                 case "0":
                     loggedIn = false;
@@ -180,6 +180,19 @@ public class CustomerService {
         }
         System.out.printf("FINAL PAYABLE BILL: LKR %.2f\n", finalBill);
         System.out.println("===========================");
+    }
+
+    private void checkJobStatus(Scanner scanner, Customer customer) {
+        System.out.print("Enter your Repair Job Number: ");
+        int jobNum = Integer.parseInt(scanner.nextLine().trim());
+
+        for (RepairJob job : DataStore.allJobs) {
+            if (job.getJobNumber() == jobNum && job.getCustomerUsername().equals(customer.getUsername())) {
+                System.out.println("Job Status: " + job);
+                return;
+            }
+        }
+        System.out.println("No job found under your account with Job Number #" + jobNum);
     }
 
     private Service findServiceById(String id) {
