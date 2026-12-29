@@ -146,6 +146,40 @@ public class CustomerService {
         for (RepairJob j : booking.getJobs()) {
             System.out.println("Generated: " + j);
         }
+        calculateAndPrintBill(booking);
+    }
+
+    private void calculateAndPrintBill(Booking booking) {
+        double serviceTotal = 0.0;
+        int deviceCount = booking.getJobs().size();
+
+        for (RepairJob job : booking.getJobs()) {
+            for (Service s : job.getSelectedServices()) {
+                serviceTotal += s.getCharge();
+            }
+        }
+
+        double inspectionTotal = deviceCount * DataStore.INSPECTION_FEE;
+        double grossTotal = serviceTotal + inspectionTotal;
+        double discount = 0.0;
+
+        if (grossTotal > 25000.0) {
+            discount = grossTotal * 0.10;
+        }
+
+        double finalBill = grossTotal - discount;
+        booking.setTotalBill(finalBill);
+
+        System.out.println("\n REPAIR BILL RECEIPT ");
+        System.out.printf("Devices Booked: %d\n", deviceCount);
+        System.out.printf("Total Service Charges: LKR %.2f\n", serviceTotal);
+        System.out.printf("Inspection Fees (LKR 700.00/device): LKR %.2f\n", inspectionTotal);
+        System.out.printf("Gross Total: LKR %.2f\n", grossTotal);
+        if (discount > 0) {
+            System.out.printf("Discount (10%% applied): -LKR %.2f\n", discount);
+        }
+        System.out.printf("FINAL PAYABLE BILL: LKR %.2f\n", finalBill);
+        System.out.println("===========================");
     }
 
     private Service findServiceById(String id) {
