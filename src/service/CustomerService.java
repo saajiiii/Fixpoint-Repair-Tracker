@@ -5,12 +5,23 @@ import model.Booking;
 import model.Customer;
 import model.RepairJob;
 import model.Service;
+import util.InputHelper;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Scanner;
 
+/**
+ * Handles customer authentication, service browsing, multi-device repair bookings,
+ * bill calculation with conditional discounts, and job status tracking.
+ */
 public class CustomerService {
 
+    /**
+     * Validates customer login credentials against pre-loaded customer accounts.
+     *
+     * @param scanner Active console Scanner instance
+     * @return Authenticated Customer object, or null if login fails
+     */
     public Customer login(Scanner scanner) {
         System.out.print("Enter Customer Username: ");
         String user = scanner.nextLine().trim();
@@ -32,6 +43,9 @@ public class CustomerService {
         return null;
     }
 
+    /**
+     * Displays the customer portal menu and routes selected actions.
+     */
     public void showCustomerMenu(Scanner scanner, Customer customer) {
         boolean loggedIn = true;
         while (loggedIn) {
@@ -63,6 +77,9 @@ public class CustomerService {
         }
     }
 
+    /**
+     * Prints all available repair services along with charges and estimated repair days.
+     */
     public void listServices() {
         System.out.println("\n AVAILABLE REPAIR SERVICES ");
         if (DataStore.services.isEmpty()) {
@@ -74,21 +91,21 @@ public class CustomerService {
         }
     }
 
+    /**
+     * Allows a customer to book repairs for one or more devices, adding or removing
+     * services dynamically before confirming the final booking.
+     */
     private void bookRepair(Scanner scanner, Customer customer) {
         Booking booking = new Booking(customer.getUsername());
         boolean addingDevices = true;
 
         while (addingDevices) {
-            System.out.print("\nEnter Device Name/Model (e.g., iPhone 13): ");
-            String deviceName = scanner.nextLine().trim();
-            if (deviceName.isEmpty()) {
-                System.out.println("Device name cannot be empty.");
-                continue;
-            }
+            String deviceName = InputHelper.readNonEmptyString(scanner, "\nEnter Device Name/Model (e.g., iPhone 13): ");
 
             List<Service> chosenServices = new ArrayList<>();
             boolean modifyingServices = true;
 
+            // Loop allowing customer to add/remove services before locking in the device
             while (modifyingServices) {
                 listServices();
                 System.out.println("\nSelected services for " + deviceName + ":");
@@ -106,7 +123,7 @@ public class CustomerService {
 
                 if (input.equalsIgnoreCase("DONE")) {
                     if (chosenServices.isEmpty()) {
-                        System.out.println("Please select at least one repair service before confirming.");
+                        System.out.println("Error: Please select at least one repair service before confirming.");
                     } else {
                         modifyingServices = false;
                     }
@@ -117,7 +134,7 @@ public class CustomerService {
                         chosenServices.add(found);
                         System.out.println("Added: " + found.getName());
                     } else {
-                        System.out.println("Service ID '" + id + "' not found.");
+                        System.out.println("Error: Service ID '" + id + "' not found.");
                     }
                 } else if (input.toUpperCase().startsWith("REM ")) {
                     String id = input.substring(4).trim();
@@ -125,7 +142,7 @@ public class CustomerService {
                     if (removed) {
                         System.out.println("Removed service ID: " + id.toUpperCase());
                     } else {
-                        System.out.println("Service ID '" + id + "' was not in your selected list.");
+                        System.out.println("Error: Service ID '" + id + "' was not in your selected list.");
                     }
                 } else {
                     System.out.println("Invalid command. Example: ADD S01, REM S01, or DONE.");
@@ -141,6 +158,7 @@ public class CustomerService {
             }
         }
 
+        // Persist confirmed jobs to global memory and print itemized receipt
         DataStore.allJobs.addAll(booking.getJobs());
         System.out.println("\nBooking confirmed!");
         for (RepairJob j : booking.getJobs()) {
@@ -149,20 +167,29 @@ public class CustomerService {
         calculateAndPrintBill(booking);
     }
 
+    /**
+     * Calculates the total repair bill including LKR 700 inspection fee per device
+     * and applies a 10% discount strictly when the gross total exceeds LKR 25,000.
+     *
+     * @param booking Confirmed Booking containing one or more repair jobs
+     */
     private void calculateAndPrintBill(Booking booking) {
         double serviceTotal = 0.0;
         int deviceCount = booking.getJobs().size();
 
+        // Sum all selected service charges across every booked device
         for (RepairJob job : booking.getJobs()) {
             for (Service s : job.getSelectedServices()) {
                 serviceTotal += s.getCharge();
             }
         }
 
+        // Add personalised inspection fee (LKR 700 per device for Student ID ending in 4)
         double inspectionTotal = deviceCount * DataStore.INSPECTION_FEE;
         double grossTotal = serviceTotal + inspectionTotal;
         double discount = 0.0;
 
+        // Discount applies ONLY when grossTotal is strictly above LKR 25,000
         if (grossTotal > 25000.0) {
             discount = grossTotal * 0.10;
         }
@@ -182,11 +209,14 @@ public class CustomerService {
         System.out.println("===========================");
     }
 
+    /**
+     * Allows a customer to check the status of their own repair job by job number.
+     */
     private void checkJobStatus(Scanner scanner, Customer customer) {
-        System.out.print("Enter your Repair Job Number: ");
-        int jobNum = Integer.parseInt(scanner.nextLine().trim());
+        int jobNum = InputHelper.readInt(scanner, "Enter your Repair Job Number: ");
 
         for (RepairJob job : DataStore.allJobs) {
+            // Ensure customers can only view jobs belonging to their own account
             if (job.getJobNumber() == jobNum && job.getCustomerUsername().equals(customer.getUsername())) {
                 System.out.println("Job Status: " + job);
                 return;
@@ -195,6 +225,9 @@ public class CustomerService {
         System.out.println("No job found under your account with Job Number #" + jobNum);
     }
 
+    /**
+     * Helper method to locate a Service object by its unique service ID.
+     */
     private Service findServiceById(String id) {
         for (Service s : DataStore.services) {
             if (s.getServiceId().equalsIgnoreCase(id)) {

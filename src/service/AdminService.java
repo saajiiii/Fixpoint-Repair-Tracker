@@ -3,13 +3,25 @@ package service;
 import data.DataStore;
 import model.RepairJob;
 import model.Service;
+import util.InputHelper;
 import java.util.Iterator;
 import java.util.Scanner;
 
+/**
+ * Handles administrator authentication, repair service management,
+ * and repair job tracking operations for FixPoint Mobile Care.
+ */
 public class AdminService {
+    // Hardcoded administrator credentials for console authentication
     private static final String ADMIN_USER = "admin";
     private static final String ADMIN_PASS = "admin123";
 
+    /**
+     * Authenticates the administrator before granting access to the admin menu.
+     *
+     * @param scanner Active console Scanner instance
+     * @return true if credentials match, false otherwise
+     */
     public boolean login(Scanner scanner) {
         System.out.print("Enter Admin Username: ");
         String user = scanner.nextLine().trim();
@@ -20,10 +32,15 @@ public class AdminService {
             System.out.println("Admin login successful!");
             return true;
         }
-        System.out.println("Invalid admin credentials.");
+        System.out.println("Error: Invalid admin credentials.");
         return false;
     }
 
+    /**
+     * Displays the interactive administrator control menu.
+     *
+     * @param scanner Active console Scanner instance
+     */
     public void showAdminMenu(Scanner scanner) {
         boolean loggedIn = true;
         while (loggedIn) {
@@ -67,76 +84,88 @@ public class AdminService {
         }
     }
 
+    /**
+     * Adds a new repair service after checking for duplicate service IDs.
+     */
     private void addService(Scanner scanner) {
-        System.out.print("Enter Service ID (e.g., S09): ");
-        String id = scanner.nextLine().trim();
-        System.out.print("Enter Service Name: ");
-        String name = scanner.nextLine().trim();
-        System.out.print("Enter Charge (LKR): ");
-        double charge = Double.parseDouble(scanner.nextLine().trim());
-        System.out.print("Enter Estimated Days: ");
-        int days = Integer.parseInt(scanner.nextLine().trim());
+        String id = InputHelper.readNonEmptyString(scanner, "Enter Service ID (e.g., S09): ");
+        for (Service s : DataStore.services) {
+            if (s.getServiceId().equalsIgnoreCase(id)) {
+                System.out.println("Error: Service ID '" + id + "' already exists.");
+                return;
+            }
+        }
+        String name = InputHelper.readNonEmptyString(scanner, "Enter Service Name: ");
+        double charge = InputHelper.readDouble(scanner, "Enter Charge (LKR): ");
+        int days = InputHelper.readInt(scanner, "Enter Estimated Days: ");
 
-        DataStore.services.add(new Service(id, name, charge, days));
+        DataStore.services.add(new Service(id.toUpperCase(), name, charge, days));
         System.out.println("Service added successfully.");
     }
 
+    /**
+     * Modifies the name, charge, and estimated completion days of an existing service.
+     */
     private void modifyService(Scanner scanner) {
         DataStore.services.forEach(System.out::println);
-        System.out.print("Enter Service ID to modify: ");
-        String id = scanner.nextLine().trim();
+        String id = InputHelper.readNonEmptyString(scanner, "Enter Service ID to modify: ");
 
         for (Service s : DataStore.services) {
             if (s.getServiceId().equalsIgnoreCase(id)) {
-                System.out.print("Enter New Name: ");
-                s.setName(scanner.nextLine().trim());
-                System.out.print("Enter New Charge (LKR): ");
-                s.setCharge(Double.parseDouble(scanner.nextLine().trim()));
-                System.out.print("Enter New Estimated Days: ");
-                s.setEstimatedDays(Integer.parseInt(scanner.nextLine().trim()));
+                s.setName(InputHelper.readNonEmptyString(scanner, "Enter New Name: "));
+                s.setCharge(InputHelper.readDouble(scanner, "Enter New Charge (LKR): "));
+                s.setEstimatedDays(InputHelper.readInt(scanner, "Enter New Estimated Days: "));
                 System.out.println("Service updated successfully.");
                 return;
             }
         }
-        System.out.println("Service ID not found.");
+        System.out.println("Error: Service ID not found.");
     }
 
+    /**
+     * Safely removes a service from the list using an Iterator to avoid
+     * ConcurrentModificationException during list traversal.
+     */
     private void removeService(Scanner scanner) {
         DataStore.services.forEach(System.out::println);
-        System.out.print("Enter Service ID to remove: ");
-        String id = scanner.nextLine().trim();
+        String id = InputHelper.readNonEmptyString(scanner, "Enter Service ID to remove: ");
 
         Iterator<Service> iterator = DataStore.services.iterator();
         while (iterator.hasNext()) {
             Service s = iterator.next();
             if (s.getServiceId().equalsIgnoreCase(id)) {
-                iterator.remove();
+                iterator.remove(); // Safe removal while iterating
                 System.out.println("Service removed successfully.");
                 return;
             }
         }
-        System.out.println("Service ID not found.");
+        System.out.println("Error: Service ID not found.");
     }
 
+    /**
+     * Displays all customer repair jobs currently stored in memory.
+     */
     private void viewAllJobs() {
         if (DataStore.allJobs.isEmpty()) {
             System.out.println("No repair jobs recorded yet.");
             return;
         }
-        System.out.println("\n--- ALL REPAIR JOBS ---");
+        System.out.println("\n ALL REPAIR JOBS ");
         for (RepairJob job : DataStore.allJobs) {
             System.out.println(job);
         }
     }
 
+    /**
+     * Updates the lifecycle status of a specific repair job by its job number.
+     */
     private void updateJobStatus(Scanner scanner) {
         if (DataStore.allJobs.isEmpty()) {
             System.out.println("No repair jobs available to update.");
             return;
         }
         viewAllJobs();
-        System.out.print("Enter Job Number to update: ");
-        int jobNum = Integer.parseInt(scanner.nextLine().trim());
+        int jobNum = InputHelper.readInt(scanner, "Enter Job Number to update: ");
 
         for (RepairJob job : DataStore.allJobs) {
             if (job.getJobNumber() == jobNum) {
@@ -149,19 +178,21 @@ public class AdminService {
                     case "3": job.setStatus("Ready for Collection"); break;
                     case "4": job.setStatus("Collected"); break;
                     default:
-                        System.out.println("Invalid status choice.");
+                        System.out.println("Error: Invalid status choice.");
                         return;
                 }
                 System.out.println("Status updated to: " + job.getStatus());
                 return;
             }
         }
-        System.out.println("Job number not found.");
+        System.out.println("Error: Job number not found.");
     }
 
+    /**
+     * Searches for and displays a repair job matching the given job number.
+     */
     private void searchJobByNumber(Scanner scanner) {
-        System.out.print("Enter Job Number to search: ");
-        int jobNum = Integer.parseInt(scanner.nextLine().trim());
+        int jobNum = InputHelper.readInt(scanner, "Enter Job Number to search: ");
 
         for (RepairJob job : DataStore.allJobs) {
             if (job.getJobNumber() == jobNum) {
