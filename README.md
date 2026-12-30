@@ -1,11 +1,19 @@
 # FixPoint Repair Tracker
 
-A console-based Repair Job Tracking System developed in Java for FixPoint Mobile Care.
+A console-based Repair Job Tracking System built in Java for **FixPoint Mobile Care** (Kurunegala).
 
-## Features
-- **Admin Portal:** Login, add/modify/remove repair services, view all jobs, update job statuses, and search by job number.
-- **Customer Portal:** Login, browse available repair services, book multi-device repairs, calculate bills (with LKR 700 inspection fee per device and 10% discount over LKR 25,000), and track job status.
+## Default Login Credentials
+- **Admin:** Username `admin` | Password `admin123`
+- **Sample Customers:**
+  - Username `john` | Password `pass123`
+  - Username `amaya` | Password `pass123`
+  - Username `kasun` | Password `pass123`
 
-## Technologies Used
-- Java (JDK 21)
-- IntelliJ IDEA
+## Billing & Business Rules
+- **Inspection Fee:** LKR 700.00 per device
+- **Discount Rule:** 10% discount applied automatically when the gross total exceeds LKR 25,000.00
+
+## How to Run
+1. Open the project in **IntelliJ IDEA**.
+2. Navigate to `src/Main.java`.
+3. Right-click inside `Main.java` and select **Run 'Main.main()'**.
